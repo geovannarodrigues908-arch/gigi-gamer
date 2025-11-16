@@ -1,0 +1,191 @@
+<script>
+    // JAVASCRIPT: LÓGICA DA PINTURA
+    
+    const canvas = document.getElementById('coloringCanvas');
+    const ctx = canvas.getContext('2d');
+    const brushSizeInput = document.getElementById('brushSize');
+    const colorPalette = document.getElementById('colorPalette');
+    const finalMessage = document.getElementById('finalMessage');
+    const music = document.getElementById('background-music');
+
+    let isDrawing = false;
+    let currentColor = '#000000'; 
+    let currentSize = 10;
+    
+    // Paleta de cores (Diversidade e Inclusão)
+    const colors = [
+        '#000000',      // Preto
+        '#FFFFFF',      // Branco
+        '#FF0000',      // Vermelho
+        '#FF8C00',      // Laranja
+        '#FFD700',      // Amarelo
+        '#008000',      // Verde
+        '#0000FF',      // Azul
+        '#800080',      // Roxo
+        '#964B00',      // Marrom
+        '#A52A2A',      // Castanho
+        '#DAA520',      // Dourado
+        '#FF69B4',      // Rosa
+        '#ADFF2F',      // Verde-limão
+        '#4682B4'       // Azul Aço
+    ];
+    
+    // --- 1. Desenho da Imagem Base no Canvas ---
+    
+    function drawLineArt() {
+        // Desenha um fundo branco limpo para o Canvas
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Define o estilo do contorno
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#333';
+        ctx.beginPath();
+
+        // Desenho do Globo (Círculo Grande)
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = 150;
+        
+        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Linhas de continente (simples)
+        ctx.moveTo(centerX - 100, centerY - 50);
+        ctx.bezierCurveTo(centerX - 50, centerY - 150, centerX + 50, centerY - 150, centerX + 100, centerY - 50);
+        ctx.stroke();
+
+        ctx.moveTo(centerX - 100, centerY + 50);
+        ctx.bezierCurveTo(centerX - 50, centerY + 150, centerX + 50, centerY + 150, centerX + 100, centerY + 50);
+        ctx.stroke();
+
+        // Círculo de Crianças de Mãos Dadas (Arcos Simples)
+        const childRadius = 180;
+        const numChildren = 6;
+        
+        for (let i = 0; i < numChildren; i++) {
+            const angle = (i / numChildren) * Math.PI * 2;
+            const x = centerX + childRadius * Math.cos(angle);
+            const y = centerY + childRadius * Math.sin(angle);
+            
+            // Desenha a cabeça (círculo)
+            ctx.arc(x, y, 20, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Desenha o corpo (retângulo vertical simples)
+            ctx.strokeRect(x - 15, y + 20, 30, 40);
+        }
+        ctx.closePath();
+        
+        // Texto temático no centro
+        ctx.font = 'bold 24px Arial';
+        ctx.fillStyle = '#6c5ce7';
+        ctx.textAlign = 'center';
+        ctx.fillText('NOSSAS CORES', centerX, centerY + 10);
+    }
+
+    // --- 2. Inicialização da Paleta ---
+    
+    function initializePalette() {
+        colors.forEach(color => {
+            const swatch = document.createElement('div');
+            swatch.className = 'color-swatch';
+            swatch.style.backgroundColor = color;
+            swatch.setAttribute('data-color', color);
+            
+            swatch.addEventListener('click', () => selectColor(swatch, color));
+            colorPalette.appendChild(swatch);
+        });
+        selectColor(colorPalette.firstChild, colors[0]);
+    }
+
+    function selectColor(element, color) {
+        document.querySelectorAll('.color-swatch').forEach(sw => sw.classList.remove('selected'));
+        element.classList.add('selected');
+        currentColor = color;
+    }
+    
+    // --- 3. Lógica do Desenho (Pintura Livre) ---
+    // Esta é a funcionalidade de PINCEL que o usuário usará para "pintar" sobre a linha
+    
+    function startDrawing(e) {
+        isDrawing = true;
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.clientX || e.touches[0].clientX;
+        const clientY = e.clientY || e.touches[0].clientY;
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+    }
+
+    function stopDrawing() {
+        isDrawing = false;
+    }
+
+    function draw(e) {
+        if (!isDrawing) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.clientX || e.touches[0].clientX;
+        const clientY = e.clientY || e.touches[0].clientY;
+
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        ctx.lineWidth = currentSize;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = currentColor;
+
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+    }
+    
+    // --- 4. Funções de Controle ---
+
+    function clearCanvas() {
+        drawLineArt(); // Redesenha a arte de linha original para limpar as pinceladas
+        finalMessage.style.display = 'none';
+    }
+
+    function showFinalMessage() {
+        finalMessage.style.display = 'block';
+    }
+
+    function updateBrushSize() {
+        currentSize = brushSizeInput.value;
+    }
+
+    function initializeMusic() {
+        music.volume = 0.2; 
+        music.play().catch(e => { console.log("Música bloqueada."); });
+    }
+
+    // --- 5. Eventos e Inicialização ---
+    
+    // Eventos de Mouse e Toque...
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+    canvas.addEventListener('mousemove', draw);
+    
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        startDrawing(e);
+    });
+    canvas.addEventListener('touchend', stopDrawing);
+    canvas.addEventListener('touchcancel', stopDrawing);
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        draw(e);
+    });
+
+    brushSizeInput.addEventListener('input', updateBrushSize);
+
+    // CHAMADA PRINCIPAL: GARANTE QUE O DESENHO APAREÇA
+    initializePalette();
+    drawLineArt(); // <-- Esta função desenha o contorno no Canvas
+    initializeMusic();
+</script>
